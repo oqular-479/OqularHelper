@@ -1,6 +1,8 @@
-- Name: OqularHelper
+- DLL: bin/OqularHelper.dll
+  Name: OqularHelper
   Version: 0.1.0
-  DLL: bin/OqularHelper.dll
   Dependencies:
+    - Name: Everest
+      Version: 1.6418.0
     - Name: EverestCore
       Version: 1.5935.0

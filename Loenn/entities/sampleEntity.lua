@@ -1,7 +1,7 @@
 local sampleEntity = {
-    name = "PartOfTheMountain/SampleEntity",
+    name = "OqularHelper/SampleEntity",
     depth = -8500,
-    texture = "objects/PartOfTheMountain/sampleEntity/idle00",
+    texture = "objects/OqularHelper/sampleEntity/idle00",
     placements = {
         {
             name = "normal",

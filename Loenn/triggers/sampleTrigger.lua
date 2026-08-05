@@ -1,5 +1,5 @@
 local sampleTrigger = {
-    name = "PartOfTheMountain/SampleTrigger",
+    name = "OqularHelper/SampleTrigger",
     placements = {
         {
             name = "normal",

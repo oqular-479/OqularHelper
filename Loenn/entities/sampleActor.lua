@@ -1,10 +1,10 @@
 local sampleActor = {
-    name = "PartOfTheMountain/SampleActor",
+    name = "OqularHelper/SampleActor",
     depth = -8500,
-    texture = "objects/PartOfTheMountain/sampleEntity/idle00",
+    texture = "objects/OqularHelper/sampleSprite/idle00",
     placements = {
         {
-            name = "normal",
+            name = "SampleActor",
         },
     },
 }
