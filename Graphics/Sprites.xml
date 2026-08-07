@@ -4,14 +4,9 @@
         <Justify x="0.5" y="0.5" />
         <Anim id="idle" path="idle" delay="0.1" frames="0" />
     </sampleEntity>
-    <HoldableBooster path="objects/OqularHelper/HoldableBooster/" start="idle">
-        <Justify x="0.5" y="0.5" />
-        <Anim id="idle" path="idle" delay="0.1" frames="0" />
-    </HoldableBooster>
     <holdableEntity path="objects/OqularHelper/HoldableEntity/" start="idle">
         <Justify x="0.5" y="0.5" />
         <Anim id="idle" path="idle" delay="0.1" frames="0" />
-        <Anim id="breakable" path="breakable" delay="0.1" frames="0" />
-        <Anim id="empty" path="empty" delay="0.1" frames="0" />
+        <Anim id="inverse" path="inverse" delay="0.1" frames="0" />
     </holdableEntity>
 </Sprites>

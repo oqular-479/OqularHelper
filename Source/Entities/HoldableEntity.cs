@@ -11,6 +11,15 @@ namespace Celeste.Mod.OqularHelper.Entities;
 
 [CustomEntity("OqularHelper/HoldableEntity")]
 public class HoldableEntity : Actor {
+	private static readonly ParticleType P_explode = new(Refill.P_Shatter)
+		{ Color = Color.Orange };
+	private static readonly ParticleType P_explodeOneUse = new(Refill.P_Shatter)
+		{ Color = Color.ForestGreen };
+	private static readonly ParticleType P_explodeInfinite = new(Refill.P_Shatter)
+		{ Color = Color.Fuchsia };
+	private static readonly ParticleType P_explodeEater = new(Refill.P_Shatter)
+		{ Color = Color.Cyan };
+
 	public Holdable Hold;
 	private Sprite sprite;
 	private Vector2 speed;
@@ -21,13 +30,14 @@ public class HoldableEntity : Actor {
 	private Dictionary<Entity, Vector2> allHitsOrig = new Dictionary<Entity, Vector2>();
 	private Dictionary<Entity, Vector2> allHitsDist = new Dictionary<Entity, Vector2>();
 	private List<Entity> allHitsEaten = new();
-	private bool breakOnWalls;
+	public bool breakOnWalls;
 	private bool oneUse;
 	private bool bubble;
 	private bool canSummon = false;
 	private bool hadPickup;
     private float trailTimer;
 	private bool eater;
+	private bool infinite;
 	private List<Type> EdibleTypes = new();
 
     public HoldableEntity(EntityData data, Vector2 offset)
@@ -37,10 +47,11 @@ public class HoldableEntity : Actor {
 		oneUse = data.Bool("oneUse", false);
 		bubble = data.Bool("bubble", false);
 		eater = data.Bool("eater", false);
+		infinite = data.Bool("infinite", false);
 	}
 
 	public HoldableEntity(Vector2 position) : base(position) {
-		Collider = new Hitbox(20f, 20f, -10f, -10f);
+		Collider = new Hitbox(8f, 16f, -4f, -8f);
 
 		sprite = new Sprite(GFX.Game, "objects/OqularHelper/HoldableEntity/");
 		Add(sprite);
@@ -69,16 +80,22 @@ public class HoldableEntity : Actor {
 	{
 		if (breakOnWalls)
 		{
-			sprite.AddLoop("breakable", "breakable", 0.1f);
-			sprite.Play("breakable");	
-		} else
-		{
+			sprite.AddLoop("inverse", "inverse", 0.1f);
+			sprite.Play("inverse");
+		} else {
 			sprite.AddLoop("idle", "idle", 0.1f);
 			sprite.Play("idle");
 		}
+		
 		sprite.CenterOrigin();
 
 		base.Awake(scene);
+
+		if (oneUse) sprite.Color = Color.ForestGreen;
+		else if (infinite) sprite.Color = Color.Fuchsia;
+		else if (eater) sprite.Color = Color.Cyan;
+		else sprite.Color = Color.Orange;
+
 		foreach (Entity entity in Scene.Entities) {
 			if (entity != this
 				&& !(entity is Player)
@@ -106,6 +123,9 @@ public class HoldableEntity : Actor {
 	private void OnPickup() {
 		speed = Vector2.Zero;
 		sprite.Position = new Vector2(0, -10);
+
+		AddTag(Tags.Persistent);
+
 		hadPickup = true;
 		foreach (Entity entity in allHits)
 		{
@@ -132,10 +152,10 @@ public class HoldableEntity : Actor {
 		{   
 			if (eater && !allHitsEaten.Contains(entity)) return;
 
-			if (!eater) entity.RemoveSelf();
+			if (!eater && !infinite) entity.RemoveSelf();
 
 			Entity newEntity = null;
-			entity.Visible = false;
+			
 
             EntityData newEntityData = new EntityData
             {
@@ -157,6 +177,13 @@ public class HoldableEntity : Actor {
 					spikes.Direction,
 					allHitsData[entity].Attr("type", "default")
 				);
+			} else if (entity is Spring spring)
+			{
+				newEntity = new Spring(
+					newEntityData,
+					Vector2.Zero,
+					spring.Orientation
+				);
 			} else
 			{
 				newEntity = (Entity)Activator.CreateInstance(
@@ -166,9 +193,21 @@ public class HoldableEntity : Actor {
 				);
 			}
 
+			newEntity.Visible = false;
 			if (eater) allHitsEaten.Remove(entity);
 			SceneAs<Level>().Add(newEntity);
-			entity.Visible = true;
+			
+			ParticleType explodeParticles;
+			if (oneUse) explodeParticles = P_explodeOneUse;
+			else if (infinite) explodeParticles = P_explodeInfinite;
+			else if (eater) explodeParticles = P_explodeEater;
+			else explodeParticles = P_explode;
+			
+			SceneAs<Level>().ParticlesFG.Emit(explodeParticles, 4, Position, Vector2.Zero, (float)Math.PI);
+			SceneAs<Level>().ParticlesFG.Emit(explodeParticles, 4, Position, Vector2.Zero, (float)Math.PI * 2f);
+			
+			newEntity.Visible = true;
+			Audio.Play("event:/game/general/diamond_touch", Position);
 
 			if (eater)
 			{
@@ -177,15 +216,16 @@ public class HoldableEntity : Actor {
 				if (spr != null) spr.Color = Color.White * 0.25f;
 			}
 		}
-		if (!eater) allHits.Clear();
+		if (!eater && !infinite) allHits.Clear();
+		if (oneUse) RemoveSelf();
 	}
 
 	private void OnRelease(Vector2 force) {
 		sprite.Position = Vector2.Zero;
 		canSummon = true;
-
+		RemoveTag(Tags.Persistent);
+		
 		if (!breakOnWalls) SummonEntitites();
-		if (oneUse) RemoveSelf();
  
 		if (force.X != 0f && force.Y == 0f) {
 			force.Y = -0.4f;
@@ -200,8 +240,7 @@ public class HoldableEntity : Actor {
 
     public override void Render()
     {
-		if (oneUse) sprite.DrawOutline(Color.IndianRed);
-		else sprite.DrawOutline(Color.Black);
+		sprite.DrawOutline(Color.Black);
         base.Render();
     }
 
@@ -227,6 +266,10 @@ public class HoldableEntity : Actor {
 								if (spr != null) spr.Color = Color.White;
 								allHitsEaten.Add(hit);
 								canSummon = false;
+								Audio.Play(
+									"event:/game/04_cliffside/greenbooster_reappear",
+									Position
+								);
 							}
 						}
 					}
@@ -238,8 +281,8 @@ public class HoldableEntity : Actor {
 			if (noGravityTimer > 0f) {
 				noGravityTimer -= Engine.DeltaTime;
 			} else if (!onGround) {
-				if (bubble && !hadPickup) return;
-				speed.Y = Calc.Approach(speed.Y, 160f, 400f * Engine.DeltaTime);
+				if (!(bubble && !hadPickup))
+					speed.Y = Calc.Approach(speed.Y, 160f, 400f * Engine.DeltaTime);
 			}
 
 			foreach (Entity e in Scene.Entities) {
@@ -269,11 +312,17 @@ public class HoldableEntity : Actor {
 		}
 
 		trailTimer -= Engine.DeltaTime;
-		if ((breakOnWalls || eater) && canSummon)
-			if (trailTimer <= 0f) TrailManager.Add(this, Color.Cyan, 0.5f);
+		if (breakOnWalls && canSummon)
+			if (oneUse)
+				if (trailTimer <= 0f) TrailManager.Add(this, Color.ForestGreen, 0.5f);
+			else
+				if (trailTimer <= 0f) TrailManager.Add(this, Color.Orange, 0.5f);
 		if (eater && !canSummon)
 			if (trailTimer <= 0f) TrailManager.Add(this, Color.Gray, 0.5f);
-
+		if (eater && canSummon)
+			if (trailTimer <= 0f) TrailManager.Add(this, Color.Cyan, 0.5f);
+		if (infinite)
+			if (trailTimer <= 0f) TrailManager.Add(this, Color.Fuchsia, 0.5f);
 		if (trailTimer <= 0f)
 			trailTimer = 0.1f;
 
@@ -292,7 +341,6 @@ public class HoldableEntity : Actor {
 	private void OnCollideH(CollisionData data) {
 		speed.X *= -0.4f;
 		if (breakOnWalls && canSummon) SummonEntitites();
-
 		canSummon = false;
 	}
 
