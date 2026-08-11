@@ -207,7 +207,7 @@ public class HoldableEntity : Actor {
 			SceneAs<Level>().ParticlesFG.Emit(explodeParticles, 4, Position, Vector2.Zero, (float)Math.PI * 2f);
 			
 			newEntity.Visible = true;
-			Audio.Play("event:/game/general/diamond_touch", Position);
+			Audio.Play("event:/game/04_cliffside/snowball_impact", Position);
 
 			if (eater)
 			{

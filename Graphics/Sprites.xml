@@ -9,4 +9,14 @@
         <Anim id="idle" path="idle" delay="0.1" frames="0" />
         <Anim id="inverse" path="inverse" delay="0.1" frames="0" />
     </holdableEntity>
+    <launchRefill path="objects/OqularHelper/LaunchRefill/" start="both">
+        <Loop id="both" path="both/both" delay="0.15" frames="0" />
+        <Loop id="bothempty" path="both/empty" delay="0.15" frames="0" />
+
+        <Loop id="onlyx" path="onlyx/onlyx" delay="0.15" frames="0" />
+        <Loop id="onlyxempty" path="onlyx/empty" delay="0.15" frames="0" />
+        
+        <Loop id="onlyy" path="onlyy/onlyy" delay="0.15" frames="0" />
+        <Loop id="onlyyempty" path="onlyy/empty" delay="0.15" frames="0" />
+    </launchRefill>
 </Sprites>
